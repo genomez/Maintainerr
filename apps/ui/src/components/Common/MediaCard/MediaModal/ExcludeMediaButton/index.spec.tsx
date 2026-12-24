@@ -54,6 +54,33 @@ describe('ExcludeMediaButton', () => {
     expect(postMock).toHaveBeenCalledWith({ mediaIds: ['7'], action: 0 })
   })
 
+  it('keeps the keyboard in the confirmation and gives it back on cancel', () => {
+    const opener = screen.getByRole('button', { name: 'Exclude Movie' })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    opener.focus()
+    fireEvent.click(opener)
+
+    const dialog = screen.getByRole('dialog')
+    const confirm = screen.getByRole('button', { name: 'Exclude and keep' })
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    const tab = (shiftKey = false) =>
+      fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey })
+
+    expect(document.activeElement).toBe(dialog)
+    tab()
+    expect(document.activeElement).toBe(confirm)
+    tab(true)
+    expect(document.activeElement).toBe(cancel)
+    tab()
+    expect(document.activeElement).toBe(confirm)
+
+    opener.focus()
+    expect(document.activeElement).toBe(dialog)
+
+    fireEvent.click(cancel)
+    expect(document.activeElement).toBe(opener)
+  })
+
   it('says why the server refused and reports nothing as excluded', async () => {
     postMock.mockResolvedValue({
       results: [{ mediaId: '7', code: 0, message: 'Failed - no metadata' }],

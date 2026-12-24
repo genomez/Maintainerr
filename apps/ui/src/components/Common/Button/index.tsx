@@ -6,6 +6,7 @@ export type ButtonType =
   | 'danger'
   | 'warning'
   | 'success'
+  | 'keep'
   | 'twin-primary-l'
   | 'twin-primary-r'
   | 'twin-secondary-l'
@@ -67,6 +68,11 @@ function Button<P extends ElementTypes = 'button'>({
     case 'success':
       buttonStyle.push(
         'text-white bg-maintainerrdark border-maintainerrdark hover:bg-maintainerrdark-700 hover:border-maintainerrdark-700 focus:border-maintainerrdark-700 rounded-md focus:ring-maintainerr active:bg-maintainerrdark-700 active:border-maintainerrdark-700',
+      )
+      break
+    case 'keep':
+      buttonStyle.push(
+        'text-white bg-emerald-700 border-emerald-700 hover:bg-emerald-600 hover:border-emerald-600 focus-visible:border-emerald-300 rounded-md active:bg-emerald-800 active:border-emerald-800',
       )
       break
     case 'twin-primary-l':
