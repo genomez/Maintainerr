@@ -146,11 +146,18 @@ export class SafeRemovalService {
     const step = this.stopAtFirstReason;
     await step('the daily limit', () => this.limit.assertRoom());
 
+    const readRules = () =>
+      step('the rules of the list', () => this.rules.version(collectionId));
+    const rules = await readRules();
     const { setup, target } = await step('the movie', () =>
       this.withinTime(this.check(collectionId, mediaServerId)),
     );
 
     await step('the daily limit', () => this.limit.take());
+    // Last, so that a save during any of the above still counts.
+    if ((await readRules()) !== rules) {
+      keep('the rules of the list changed while it was checked');
+    }
     this.logger.log(
       `Removing '${target.title}' (TMDB ID ${target.tmdbId}) through Radarr`,
     );
@@ -207,9 +214,6 @@ export class SafeRemovalService {
     mediaServerId: string,
   ): Promise<{ setup: Setup; target: Target }> {
     const step = this.stopAtFirstReason;
-    const readRules = () =>
-      step('the rules of the list', () => this.rules.version(collectionId));
-    const rules = await readRules();
     const before = await this.readTarget(
       await this.readSetup(collectionId, step),
       mediaServerId,
@@ -233,9 +237,6 @@ export class SafeRemovalService {
       target.file !== before.file
     ) {
       keep('the movie changed while it was checked');
-    }
-    if ((await readRules()) !== rules) {
-      keep('the rules of the list changed while it was checked');
     }
     return { setup, target };
   }

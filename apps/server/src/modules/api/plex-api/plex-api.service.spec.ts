@@ -559,13 +559,14 @@ describe('PlexApiService.getMetadata', () => {
   });
 
   it.each([
-    ['all announced users arrived', '1', true],
-    ['some announced users are missing', '2', false],
-    ['no number was announced', undefined, false],
-  ])('checks the list of users when %s', async (label, size, complete) => {
+    ['all announced users arrived', { size: '1', totalSize: '1' }, true],
+    ['some announced users are missing', { size: '2' }, false],
+    ['only the first page arrived', { size: '1', totalSize: '2' }, false],
+    ['no number was announced', {}, false],
+  ])('checks the list of users when %s', async (label, $, complete) => {
     const User = [{ $: { id: '1' } }];
     (service as any).plexTvClient = {
-      getUsers: async () => ({ MediaContainer: { $: { size }, User } }),
+      getUsers: async () => ({ MediaContainer: { $, User } }),
     };
 
     const users = service.getAllUsersFromPlexTvOrThrow();

@@ -837,7 +837,9 @@ export class PlexApiService {
   public async getAllUsersFromPlexTvOrThrow(): Promise<PlexTvUser[]> {
     const { MediaContainer } = await this.plexTvClient.getUsers();
     const users = MediaContainer.User ?? [];
-    if (MediaContainer.$?.size !== String(users.length)) {
+    const { size, totalSize = size } = MediaContainer.$ ?? {};
+    const received = String(users.length);
+    if (size !== received || totalSize !== received) {
       throw new Error('plex.tv sent an incomplete list of users');
     }
     return users;

@@ -18,10 +18,7 @@ export class RuleRecheckService extends RuleCheck {
 
   async version(collectionId: number): Promise<string> {
     const { group, rules } = await this.read(collectionId);
-    return JSON.stringify([
-      group.id,
-      rules.sort((left, right) => left.id - right.id),
-    ]);
+    return JSON.stringify([group.id, rules]);
   }
 
   async stillMatches(
@@ -62,6 +59,8 @@ export class RuleRecheckService extends RuleCheck {
     if (!group?.isActive || !group.useRules || !rules?.length) {
       throw new Error(`Collection ${collectionId} has no active rules`);
     }
+    // Each rule's AND or OR applies to the ones before it.
+    rules.sort((left, right) => left.id - right.id);
     return { group, rules };
   }
 }
