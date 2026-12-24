@@ -522,6 +522,23 @@ describe('SafeRemovalService', () => {
     }
   });
 
+  it('keeps a movie when the time runs out after the checks', async () => {
+    jest.useFakeTimers();
+    try {
+      const { version } = (service as any).moduleRef.get();
+      version
+        .mockResolvedValueOnce(state.ruleVersion)
+        .mockImplementationOnce(async () => {
+          jest.advanceTimersByTime(180_000);
+          return state.ruleVersion;
+        });
+      await expect(service.remove(5, '100')).rejects.toThrow(RemovalKeptError);
+      expect(radarr.deleteMovieOnce).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it.each([
     ['still has the movie', () => undefined],
     ['does not answer afterwards', () => (state.movie = undefined)],

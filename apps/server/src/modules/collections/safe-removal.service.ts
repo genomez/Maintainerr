@@ -143,6 +143,7 @@ export class SafeRemovalService {
     if (process.env.REMOVALS !== 'on') {
       keep('removals are turned off');
     }
+    const deadline = performance.now() + CHECK_TIMEOUT_MS;
     const step = this.stopAtFirstReason;
     await step('the daily limit', () => this.limit.assertRoom());
 
@@ -157,6 +158,10 @@ export class SafeRemovalService {
     // Last, so that a save during any of the above still counts.
     if ((await readRules()) !== rules) {
       keep('the rules of the list changed while it was checked');
+    }
+    // What was read first is too old by now to delete on.
+    if (performance.now() >= deadline) {
+      keep('the check took too long');
     }
     this.logger.log(
       `Removing '${target.title}' (TMDB ID ${target.tmdbId}) through Radarr`,
