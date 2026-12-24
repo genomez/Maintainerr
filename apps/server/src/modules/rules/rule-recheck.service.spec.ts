@@ -39,6 +39,17 @@ describe('RuleRecheckService', () => {
     await expect(service.stillMatches(5, '100')).resolves.toBe(false);
   });
 
+  it('gives saved rules another version', async () => {
+    rulesService.getRules.mockResolvedValue([{ id: 2 }, { id: 1 }] as any);
+    const version = await service.version(5);
+    rulesService.getRules.mockResolvedValue([{ id: 1 }, { id: 2 }] as any);
+    await expect(service.version(5)).resolves.toBe(version);
+    rulesService.getRules.mockResolvedValue([{ id: 1 }, { id: 3 }] as any);
+    await expect(service.version(5)).resolves.not.toBe(version);
+    rulesService.getRules.mockResolvedValue([]);
+    await expect(service.version(5)).rejects.toThrow();
+  });
+
   it.each([
     [
       'a value was unreadable, even on a match',
@@ -48,13 +59,6 @@ describe('RuleRecheckService', () => {
     [
       'the rules are unreadable',
       () => rulesService.getRules.mockResolvedValue(undefined),
-    ],
-    [
-      'the rules change meanwhile',
-      () =>
-        rulesService.getRules
-          .mockResolvedValueOnce([{ id: 1 }] as any)
-          .mockResolvedValueOnce([{ id: 1 }, { id: 2 }] as any),
     ],
     ['there are no rules', () => rulesService.getRules.mockResolvedValue([])],
     [

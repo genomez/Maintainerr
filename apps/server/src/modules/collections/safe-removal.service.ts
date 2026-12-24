@@ -207,6 +207,9 @@ export class SafeRemovalService {
     mediaServerId: string,
   ): Promise<{ setup: Setup; target: Target }> {
     const step = this.stopAtFirstReason;
+    const readRules = () =>
+      step('the rules of the list', () => this.rules.version(collectionId));
+    const rules = await readRules();
     const before = await this.readTarget(
       await this.readSetup(collectionId, step),
       mediaServerId,
@@ -230,6 +233,9 @@ export class SafeRemovalService {
       target.file !== before.file
     ) {
       keep('the movie changed while it was checked');
+    }
+    if ((await readRules()) !== rules) {
+      keep('the rules of the list changed while it was checked');
     }
     return { setup, target };
   }
@@ -444,8 +450,9 @@ export class SafeRemovalService {
       if (holder) keep(`it is on the Watchlist of ${holder.username}`);
     });
     await step('the rules of the list', async () => {
-      const rules = this.moduleRef.get(RuleCheck, { strict: false });
-      if (!(await rules.stillMatches(collection.id, target.mediaServerId))) {
+      if (
+        !(await this.rules.stillMatches(collection.id, target.mediaServerId))
+      ) {
         keep('the rules of the list no longer match it');
       }
     });
@@ -539,16 +546,14 @@ export class SafeRemovalService {
       keep('REMOVAL_WATCHLIST_USERS has to name the Plex owner and one more');
     }
 
-    const [users, shared] = [
-      await this.plexApi.getCorrectedUsers(),
-      await this.plexApi.getUserDataFromPlexTv(),
-    ];
+    const users = await this.plexApi.getCorrectedUsers();
+    const shared = await this.plexApi.getAllUsersFromPlexTvOrThrow();
     // An account plex.tv does not know has no Watchlist. One it does know has
     // to be among the users, with the id its Watchlist is read by.
     const known = new Set(
       users.filter(({ uuid }) => uuid).map(({ plexId }) => plexId),
     );
-    if (!shared || !shared.every(({ $ }) => known.has(Number($?.id)))) {
+    if (!shared.every(({ $ }) => known.has(Number($?.id)))) {
       throw new Error('plex.tv and Plex do not agree on the users');
     }
     const watchlists: Watchlist[] = [];
@@ -573,6 +578,10 @@ export class SafeRemovalService {
       keep('a required Watchlist could not be read');
     }
     return watchlists;
+  }
+
+  private get rules(): RuleCheck {
+    return this.moduleRef.get(RuleCheck, { strict: false });
   }
 
   private forgetCachedReads(): void {

@@ -833,6 +833,16 @@ export class PlexApiService {
     }
   }
 
+  /** The shared accounts, only when as many arrived as plex.tv announced. */
+  public async getAllUsersFromPlexTvOrThrow(): Promise<PlexTvUser[]> {
+    const { MediaContainer } = await this.plexTvClient.getUsers();
+    const users = MediaContainer.User ?? [];
+    if (MediaContainer.$?.size !== String(users.length)) {
+      throw new Error('plex.tv sent an incomplete list of users');
+    }
+    return users;
+  }
+
   public async getOwnerDataFromPlexTv(): Promise<PlexUser | undefined> {
     try {
       return await this.plexTvClient.getUser();

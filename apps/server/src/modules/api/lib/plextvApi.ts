@@ -102,6 +102,7 @@ export interface PlexTvUser {
 
 interface UsersResponse {
   MediaContainer: {
+    $?: { size?: string };
     User: PlexTvUser[];
   };
 }

@@ -558,6 +558,22 @@ describe('PlexApiService.getMetadata', () => {
     await expect(service.getUserDataFromPlexTv()).resolves.toEqual([]);
   });
 
+  it.each([
+    ['all announced users arrived', '1', true],
+    ['some announced users are missing', '2', false],
+    ['no number was announced', undefined, false],
+  ])('checks the list of users when %s', async (label, size, complete) => {
+    const User = [{ $: { id: '1' } }];
+    (service as any).plexTvClient = {
+      getUsers: async () => ({ MediaContainer: { $: { size }, User } }),
+    };
+
+    const users = service.getAllUsersFromPlexTvOrThrow();
+    await (complete
+      ? expect(users).resolves.toEqual(User)
+      : expect(users).rejects.toThrow('incomplete'));
+  });
+
   it('returns undefined from getUserDataFromPlexTv when the plex.tv fetch fails', async () => {
     (service as any).plexTvClient = {
       getUsers: jest.fn().mockRejectedValue(new Error('boom')),

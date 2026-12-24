@@ -88,12 +88,13 @@ const removable = () => ({
     { plexId: 19, username: 'former guest', uuid: undefined },
   ] as { plexId: number; username: string; uuid?: string }[] | Error,
   shared: [{ $: { id: '12' } }, { $: { id: '13' } }] as
-    { $: { id: string } }[] | undefined,
+    { $: { id: string } }[] | Error,
   watchlists: { u1: [{ id: 'other' }], u2: [], u3: null } as Record<
     string,
     { id: string }[] | null | undefined
   >,
   rules: true as boolean | Error,
+  ruleVersion: '9,1',
 });
 
 function play(overrides: Record<string, unknown> = {}) {
@@ -185,8 +186,8 @@ describe('SafeRemovalService', () => {
     plexApi.getCorrectedUsers.mockImplementation(() =>
       answer(state.users as any),
     );
-    plexApi.getUserDataFromPlexTv.mockImplementation(
-      async () => state.shared as any,
+    plexApi.getAllUsersFromPlexTvOrThrow.mockImplementation(() =>
+      answer(state.shared as any),
     );
     plexApi.getWatchlistIdsForUser.mockImplementation(
       async (uuid) => state.watchlists[uuid] as any,
@@ -206,6 +207,7 @@ describe('SafeRemovalService', () => {
       .getMovie.mockImplementation(async () => state.seerr as any);
     unitRef.get(ModuleRef).get.mockReturnValue({
       stillMatches: jest.fn(() => answer(state.rules)),
+      version: jest.fn(async () => state.ruleVersion),
     });
     limit = unitRef.get(RemovalLimitService);
   });
@@ -424,10 +426,13 @@ describe('SafeRemovalService', () => {
       'a required person is unknown to Plex',
       () => (process.env.REMOVAL_WATCHLIST_USERS = 'owner,brothr'),
     ],
-    ['the shared accounts are unreadable', () => (state.shared = undefined)],
+    [
+      'the shared accounts are unreadable',
+      () => (state.shared = new Error('down')),
+    ],
     [
       'a shared account is missing from the users',
-      () => state.shared.push({ $: { id: '14' } }),
+      () => (state.shared as unknown[]).push({ $: { id: '14' } }),
     ],
     ['the users are unreadable', () => (state.users = new Error('down'))],
     [
@@ -475,6 +480,7 @@ describe('SafeRemovalService', () => {
   // The slow reads leave time for someone to press play or tag the movie.
   it.each([
     ['is played', () => (state.sessions = [{ ratingKey: '100' }])],
+    ['meets new rules', () => (state.ruleVersion = '9,2')],
     ['is tagged', () => state.movie.tags.push(3)],
     [
       'is excluded',
