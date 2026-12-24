@@ -64,6 +64,9 @@ const ExcludeMediaButton = ({
   const isMovie = mediaType === 'movie'
 
   const handleExclude = async () => {
+    // The confirm button is disabled next, which would drop focus to the page.
+    document.activeElement?.closest<HTMLElement>('[role="dialog"]')?.focus()
+
     const id = String(mediaServerId)
     const { results } = await postBulkExclusions({ mediaIds: [id], action: 0 })
     const result = results.find((entry) => entry.mediaId === id)

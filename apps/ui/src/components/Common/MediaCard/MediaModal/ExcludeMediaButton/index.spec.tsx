@@ -81,6 +81,15 @@ describe('ExcludeMediaButton', () => {
     expect(document.activeElement).toBe(opener)
   })
 
+  it('keeps focus in the confirmation while the exclusion is on its way', () => {
+    postMock.mockReturnValue(new Promise(() => {}))
+    const confirm = screen.getByRole('button', { name: 'Exclude and keep' })
+    confirm.focus()
+    fireEvent.click(confirm)
+
+    expect(document.activeElement).toBe(screen.getByRole('dialog'))
+  })
+
   it('says why the server refused and reports nothing as excluded', async () => {
     postMock.mockResolvedValue({
       results: [{ mediaId: '7', code: 0, message: 'Failed - no metadata' }],
