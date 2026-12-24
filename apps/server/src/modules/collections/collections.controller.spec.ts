@@ -25,6 +25,8 @@ import {
   InvalidCollectionPosterError,
 } from './collection-poster.service';
 import { CollectionsService } from './collections.service';
+import { RemovalKeptError } from './removal-kept.error';
+import { SafeRemovalService } from './safe-removal.service';
 
 describe('CollectionsController', () => {
   let controller: CollectionsController;
@@ -71,6 +73,10 @@ describe('CollectionsController', () => {
     refreshCollectionOnMediaServer: jest.fn(),
   } as unknown as jest.Mocked<CollectionPosterService>;
 
+  const safeRemoval = {
+    report: jest.fn(),
+  } as unknown as jest.Mocked<SafeRemovalService>;
+
   const logger = {
     setContext: jest.fn(),
   } as unknown as jest.Mocked<MaintainerrLogger>;
@@ -83,6 +89,7 @@ describe('CollectionsController', () => {
       executionLock,
       collectionHandler,
       collectionPosterService,
+      safeRemoval,
       logger,
     );
 
@@ -473,6 +480,24 @@ describe('CollectionsController', () => {
         mediaId: media.mediaServerId,
       }),
     ).rejects.toThrow(ConflictException);
+  });
+
+  it('answers why an item was kept', async () => {
+    const collection = createCollection();
+    const media = createCollectionMedia(collection);
+
+    collectionsService.getCollectionRecord.mockResolvedValue(collection);
+    collectionsService.getCollectionMediaRecord.mockResolvedValue(media);
+    collectionHandler.handleMedia.mockRejectedValue(
+      new RemovalKeptError('it is playing'),
+    );
+
+    await expect(
+      controller.handleCollectionMedia({
+        collectionId: collection.id,
+        mediaId: media.mediaServerId,
+      }),
+    ).rejects.toThrow(new ConflictException('Not removed: it is playing'));
   });
 
   it('does not throw when the item was pruned because it no longer exists', async () => {

@@ -1066,21 +1066,12 @@ export class PlexAdapterService implements IMediaServerService {
     return playlists.map(PlexMapper.toMediaPlaylist);
   }
 
+  /**
+   * Never through Plex: only SafeRemovalService removes files, after checking
+   * them, and it asks Radarr.
+   */
   async deleteFromDisk(itemId: string): Promise<void> {
-    if (!itemId || itemId.trim() === '') {
-      throw new Error(
-        'deleteFromDisk called with empty itemId - aborting to prevent unintended deletion',
-      );
-    }
-
-    try {
-      await this.plexApi.deleteMediaFromDisk(itemId);
-      this.logger.log(`Successfully deleted Plex item ${itemId} from disk`);
-    } catch (error) {
-      this.logger.error(`Failed to delete item ${itemId} from disk`);
-      this.logger.debug(error);
-      throw error;
-    }
+    throw new Error(`Item ${itemId} is not deleted: Plex deletes are disabled`);
   }
 
   async getAllIdsForContextAction(

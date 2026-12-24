@@ -19,7 +19,9 @@ import { SettingsDataService } from '../settings/settings-data.service';
 import { CollectionHandler } from './collection-handler';
 import { CollectionsService } from './collections.service';
 import { ServarrAction } from './interfaces/collection.interface';
+import { RemovalKeptError } from './removal-kept.error';
 import { RecentlyHandledMediaService } from './recently-handled-media.service';
+import { SafeRemovalService } from './safe-removal.service';
 
 describe('CollectionHandler', () => {
   let collectionHandler: CollectionHandler;
@@ -34,6 +36,7 @@ describe('CollectionHandler', () => {
   let metadataService: Mocked<MetadataService>;
   let recentlyHandledMedia: Mocked<RecentlyHandledMediaService>;
   let logger: Mocked<MaintainerrLogger>;
+  let safeRemoval: Mocked<SafeRemovalService>;
 
   beforeEach(async () => {
     const { unit, unitRef } =
@@ -50,6 +53,7 @@ describe('CollectionHandler', () => {
     metadataService = unitRef.get(MetadataService);
     recentlyHandledMedia = unitRef.get(RecentlyHandledMediaService);
     logger = unitRef.get(MaintainerrLogger);
+    safeRemoval = unitRef.get(SafeRemovalService);
 
     metadataService.resolveIdsForService.mockResolvedValue(undefined);
     // The sibling-prune cascade returns the collection ids it pruned; default
@@ -98,7 +102,7 @@ describe('CollectionHandler', () => {
     expect(collectionsService.removeFromCollection).not.toHaveBeenCalled();
   });
 
-  it('should delete from disk', async () => {
+  it('removes files through the checked removal only', async () => {
     const collection = createCollection({
       arrAction: ServarrAction.DELETE,
       type: 'show',
@@ -116,7 +120,11 @@ describe('CollectionHandler', () => {
     ).resolves.toBe('handled');
 
     expect(collectionsService.removeFromCollection).toHaveBeenCalledTimes(1);
-    expect(mediaServer.deleteFromDisk).toHaveBeenCalled();
+    expect(safeRemoval.remove).toHaveBeenCalledWith(
+      collection.id,
+      collectionMedia.mediaServerId,
+    );
+    expect(mediaServer.deleteFromDisk).not.toHaveBeenCalled();
   });
 
   it('prunes the item from sibling collections after a file-removal action', async () => {
@@ -239,36 +247,6 @@ describe('CollectionHandler', () => {
     expect(collectionsService.markRuleRemoved).not.toHaveBeenCalled();
   });
 
-  it('should call Radarr action handler', async () => {
-    const collection = createCollection({
-      arrAction: ServarrAction.DELETE,
-      radarrSettingsId: 1,
-      type: 'movie',
-    });
-    const collectionMedia = createCollectionMedia(collection);
-
-    mediaServer.getLibraries.mockResolvedValue(
-      createMediaLibraries({
-        id: collection.libraryId.toString(),
-        type: 'movie',
-      }),
-    );
-
-    radarrActionHandler.handleAction.mockResolvedValue(true);
-
-    await expect(
-      collectionHandler.handleMedia(collection, collectionMedia),
-    ).resolves.toBe('handled');
-
-    expect(collectionsService.removeFromCollection).toHaveBeenCalledTimes(1);
-    expect(radarrActionHandler.handleAction).toHaveBeenCalled();
-    expect(
-      radarrActionHandler.handleAction.mock.invocationCallOrder[0],
-    ).toBeLessThan(
-      collectionsService.removeFromCollection.mock.invocationCallOrder[0],
-    );
-  });
-
   it.each([
     [
       '/media/movies/Movie A (2021)/Movie A (2021).mkv',
@@ -297,17 +275,15 @@ describe('CollectionHandler', () => {
       mediaServer.getMetadata.mockResolvedValue(
         createMediaItem({ type: 'movie', path }),
       );
-      radarrActionHandler.handleAction.mockResolvedValue(true);
-
       await collectionHandler.handleMedia(collection, collectionMedia);
 
       expect(mediaServer.scanFolder).toHaveBeenCalledWith(
         collection.libraryId.toString(),
         folder,
       );
-      expect(
-        radarrActionHandler.handleAction.mock.invocationCallOrder[0],
-      ).toBeLessThan(mediaServer.scanFolder.mock.invocationCallOrder[0]);
+      expect(safeRemoval.remove.mock.invocationCallOrder[0]).toBeLessThan(
+        mediaServer.scanFolder.mock.invocationCallOrder[0],
+      );
     },
   );
 
@@ -395,26 +371,34 @@ describe('CollectionHandler', () => {
     expect(logger.warn).toHaveBeenCalled();
   });
 
-  it('should not remove media from collection when Radarr action fails', async () => {
+  it.each([
+    ['kept', new RemovalKeptError('it is playing')],
+    ['not confirmed as removed', new Error('Radarr did not confirm')],
+  ])('leaves an item on its list when it is %s', async (label, error) => {
     const collection = createCollection({
       arrAction: ServarrAction.DELETE,
       radarrSettingsId: 1,
+      forceSeerr: true,
       type: 'movie',
     });
     const collectionMedia = createCollectionMedia(collection);
 
+    settings.seerrConfigured.mockReturnValue(true);
     mediaServer.getLibraries.mockResolvedValue(
       createMediaLibraries({
         id: collection.libraryId.toString(),
         type: 'movie',
       }),
     );
-    radarrActionHandler.handleAction.mockResolvedValue(false);
+    safeRemoval.remove.mockRejectedValue(error);
 
     await expect(
       collectionHandler.handleMedia(collection, collectionMedia),
-    ).resolves.toBe('failed');
+    ).rejects.toBe(error);
 
+    expect(radarrActionHandler.handleAction).not.toHaveBeenCalled();
+    expect(mediaServer.deleteFromDisk).not.toHaveBeenCalled();
+    expect(seerrApi.removeMediaByTmdbId).not.toHaveBeenCalled();
     expect(collectionsService.removeFromCollection).not.toHaveBeenCalled();
     expect(
       collectionsService.CollectionLogRecordForChild,
@@ -424,7 +408,7 @@ describe('CollectionHandler', () => {
 
   it('prunes the item from all collections when it no longer exists on the media server', async () => {
     const collection = createCollection({
-      arrAction: ServarrAction.DELETE,
+      arrAction: ServarrAction.UNMONITOR,
       sonarrSettingsId: 1,
       type: 'show',
     });
@@ -477,7 +461,7 @@ describe('CollectionHandler', () => {
 
   it('keeps the item when the existence check is inconclusive (throws)', async () => {
     const collection = createCollection({
-      arrAction: ServarrAction.DELETE,
+      arrAction: ServarrAction.UNMONITOR,
       sonarrSettingsId: 1,
       type: 'show',
     });
@@ -924,7 +908,7 @@ describe('CollectionHandler', () => {
     );
     expect(
       collectionsService.resolveItemSize.mock.invocationCallOrder[0],
-    ).toBeLessThan(mediaServer.deleteFromDisk.mock.invocationCallOrder[0]);
+    ).toBeLessThan(safeRemoval.remove.mock.invocationCallOrder[0]);
     expect(collectionsService.saveCollection).toHaveBeenCalledWith(
       expect.objectContaining({
         handledMediaAmount: 1,

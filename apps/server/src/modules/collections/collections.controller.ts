@@ -68,6 +68,8 @@ import {
   CollectionsService,
   PostponeCollectionMediaResult,
 } from './collections.service';
+import { RemovalKeptError } from './removal-kept.error';
+import { RemovalReport, SafeRemovalService } from './safe-removal.service';
 
 // How long a postpone waits for an in-flight collection or rule run before
 // giving up. Long enough to ride out a run that is finishing, short enough to
@@ -292,6 +294,7 @@ export class CollectionsController {
     private readonly executionLock: ExecutionLockService,
     private readonly collectionHandler: CollectionHandler,
     private readonly collectionPosterService: CollectionPosterService,
+    private readonly safeRemoval: SafeRemovalService,
     private readonly logger: MaintainerrLogger,
   ) {
     this.logger.setContext(CollectionsController.name);
@@ -569,6 +572,34 @@ export class CollectionsController {
           'The collection action could not be executed for this item',
         );
       }
+    } catch (error) {
+      if (error instanceof RemovalKeptError) {
+        throw new ConflictException(`Not removed: ${error.message}`);
+      }
+      throw error;
+    } finally {
+      release();
+    }
+  }
+
+  @Get('/:id/removal-check')
+  @ApiOperation({
+    summary:
+      'Every reason that would keep each movie of a collection from being removed now. Removes nothing.',
+  })
+  async getRemovalCheck(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<RemovalReport> {
+    const release = this.executionLock.tryAcquire(
+      RULES_COLLECTIONS_EXECUTION_LOCK_KEY,
+    );
+    if (!release) {
+      throw new ConflictException(
+        'Collection handling is already running. Try again when the current collection or rule execution finishes.',
+      );
+    }
+    try {
+      return await this.safeRemoval.report(id);
     } finally {
       release();
     }

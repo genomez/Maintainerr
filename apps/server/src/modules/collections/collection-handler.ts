@@ -15,6 +15,7 @@ import { Collection } from './entities/collection.entities';
 import { CollectionMedia } from './entities/collection_media.entities';
 import { ServarrAction } from './interfaces/collection.interface';
 import { RecentlyHandledMediaService } from './recently-handled-media.service';
+import { SafeRemovalService } from './safe-removal.service';
 
 /**
  * Outcome of handling a single collection media item.
@@ -57,6 +58,7 @@ export class CollectionHandler {
     private readonly sportarrActionHandler: SportarrActionHandler,
     private readonly logger: MaintainerrLogger,
     private readonly recentlyHandledMedia: RecentlyHandledMediaService,
+    private readonly safeRemoval: SafeRemovalService,
   ) {
     logger.setContext(CollectionHandler.name);
   }
@@ -127,7 +129,11 @@ export class CollectionHandler {
 
     let actionHandled = false;
 
-    if (library?.type === 'movie' && collection.radarrSettingsId) {
+    if (freesDisk) {
+      // Throws unless the files are gone, with the reason when they stay.
+      await this.safeRemoval.remove(collection.id, media.mediaServerId);
+      actionHandled = true;
+    } else if (library?.type === 'movie' && collection.radarrSettingsId) {
       actionHandled = await this.radarrActionHandler.handleAction(
         collection,
         media,
@@ -145,17 +151,9 @@ export class CollectionHandler {
         media,
       );
     } else if (!usesArr) {
-      if (freesDisk) {
-        this.logger.log(
-          `Couldn't utilize *arr to find and remove the media with id ${media.mediaServerId}. Attempting to remove from the filesystem via media server. No unmonitor action was taken.`,
-        );
-        await mediaServer.deleteFromDisk(media.mediaServerId);
-        actionHandled = true;
-      } else {
-        this.logger.log(
-          `*arr action isn't possible without *arr configured. No action was taken for media with id ${media.mediaServerId}.`,
-        );
-      }
+      this.logger.log(
+        `*arr action isn't possible without *arr configured. No action was taken for media with id ${media.mediaServerId}.`,
+      );
     }
 
     if (!actionHandled) {

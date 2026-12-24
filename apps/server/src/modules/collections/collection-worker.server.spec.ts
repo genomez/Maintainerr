@@ -28,6 +28,7 @@ import {
   CollectionMediaManualMembershipSource,
 } from './entities/collection_media.entities';
 import { ServarrAction } from './interfaces/collection.interface';
+import { RemovalKeptError } from './removal-kept.error';
 
 jest.mock('../../utils/delay');
 
@@ -615,6 +616,36 @@ describe('CollectionWorkerService', () => {
     expect(eventEmitter.emit).not.toHaveBeenCalledWith(
       MaintainerrEvent.CollectionMedia_Handled,
       expect.anything(),
+    );
+  });
+
+  it('goes on after a kept item, which is neither handled nor a failure', async () => {
+    const collection = createCollection({
+      arrAction: ServarrAction.DELETE,
+      type: 'movie',
+    });
+    const kept = createCollectionMedia(collection);
+    const next = createCollectionMedia(collection);
+
+    collectionRepository.find.mockResolvedValue([collection]);
+    collectionMediaRepository.find.mockResolvedValue([kept, next]);
+    collectionHandler.handleMedia
+      .mockRejectedValueOnce(new RemovalKeptError('it is playing'))
+      .mockResolvedValueOnce('handled');
+
+    await collectionWorkerService.execute();
+
+    expect(eventEmitter.emit).not.toHaveBeenCalledWith(
+      MaintainerrEvent.CollectionHandler_Failed,
+      expect.anything(),
+    );
+    expect(eventEmitter.emit).toHaveBeenCalledWith(
+      MaintainerrEvent.CollectionMedia_Handled,
+      expect.objectContaining({
+        mediaItems: [
+          expect.objectContaining({ mediaServerId: next.mediaServerId }),
+        ],
+      }),
     );
   });
 

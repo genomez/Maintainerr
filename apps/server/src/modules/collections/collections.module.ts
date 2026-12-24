@@ -24,6 +24,8 @@ import { Collection } from './entities/collection.entities';
 import { CollectionMedia } from './entities/collection_media.entities';
 import { CollectionMediaRuleRemoval } from './entities/collection_media_rule_removal.entities';
 import { RecentlyHandledMediaService } from './recently-handled-media.service';
+import { RemovalLimitService } from './removal-limit.service';
+import { SafeRemovalService } from './safe-removal.service';
 
 @Module({
   imports: [
@@ -54,6 +56,8 @@ import { RecentlyHandledMediaService } from './recently-handled-media.service';
     CollectionHandler,
     CollectionPosterService,
     RecentlyHandledMediaService,
+    RemovalLimitService,
+    SafeRemovalService,
   ],
   controllers: [CollectionsController],
   exports: [

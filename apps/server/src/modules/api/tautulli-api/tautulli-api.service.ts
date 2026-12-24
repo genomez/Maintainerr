@@ -69,6 +69,15 @@ interface TautulliHistoryItem {
   duration?: number;
 }
 
+export interface TautulliMovieHistoryItem extends TautulliHistoryItem {
+  row_id: number;
+  guid: string;
+  title: string;
+  year: number;
+  date: number;
+  started: number;
+}
+
 export interface TautulliHistoryRequestOptions {
   grouping?: 0 | 1;
   include_activity?: 0 | 1;
@@ -126,6 +135,7 @@ export const tautulliHistoryScope = (
 };
 
 const MAX_PAGE_SIZE = 100;
+const ALL_PLAYS = 100_000;
 
 @Injectable()
 export class TautulliApiService {
@@ -184,6 +194,41 @@ export class TautulliApiService {
       this.logger.debug(error);
       return null;
     }
+  }
+
+  /**
+   * Every finished movie play on record, one row per play and past the cache.
+   * Throws unless the answer is complete.
+   */
+  public async getAllMoviePlays(): Promise<TautulliMovieHistoryItem[]> {
+    const history = await this.getPaginatedHistory(
+      {
+        media_type: 'movie',
+        grouping: 0,
+        include_activity: 0,
+        length: ALL_PLAYS,
+      },
+      false,
+    );
+    const plays = history?.data as TautulliMovieHistoryItem[] | undefined;
+    const isTime = (value: unknown) => Number.isFinite(value) && +value > 0;
+    if (
+      !plays?.length ||
+      plays.length !== history.recordsFiltered ||
+      new Set(plays.map(({ row_id }) => row_id)).size !== plays.length ||
+      !plays.every(
+        (play) =>
+          play.row_id &&
+          play.rating_key &&
+          typeof play.title === 'string' &&
+          isTime(play.date) &&
+          isTime(play.started) &&
+          isTime(play.stopped),
+      )
+    ) {
+      throw new Error('Tautulli did not return its complete movie history');
+    }
+    return plays;
   }
 
   public async getHistory(

@@ -12,6 +12,7 @@ import { TracearrApiModule } from '../api/tracearr-api/tracearr-api.module';
 import { CollectionsModule } from '../collections/collections.module';
 import { Collection } from '../collections/entities/collection.entities';
 import { CollectionMedia } from '../collections/entities/collection_media.entities';
+import { RuleCheck } from '../collections/rule-check';
 import { MetadataModule } from '../metadata/metadata.module';
 import { RadarrSettings } from '../settings/entities/radarr_settings.entities';
 import { Settings } from '../settings/entities/settings.entities';
@@ -33,6 +34,7 @@ import { PlexGetterService } from './getter/plex-getter.service';
 import { RadarrGetterService } from './getter/radarr-getter.service';
 import { SonarrGetterService } from './getter/sonarr-getter.service';
 import { SportarrGetterService } from './getter/sportarr-getter.service';
+import { RuleRecheckService } from './rule-recheck.service';
 import { RuleUsersService } from './rule-users.service';
 import { StreamystatsGetterService } from './getter/streamystats-getter.service';
 import { TautulliGetterService } from './getter/tautulli-getter.service';
@@ -104,6 +106,7 @@ import { RuleMaintenanceService } from './tasks/rule-maintenance.service';
     RuleComparatorService,
     RuleConstanstService,
     RuleComparatorServiceFactory,
+    { provide: RuleCheck, useClass: RuleRecheckService },
   ],
   controllers: [RulesController],
   exports: [RuleExecutorJobManagerService],

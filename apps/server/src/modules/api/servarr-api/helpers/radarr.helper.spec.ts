@@ -1,4 +1,5 @@
 import { Mocked } from '@suites/doubles.jest';
+import { AxiosError } from 'axios';
 import {
   createRadarrMovie,
   createRadarrMovieFile,
@@ -394,6 +395,20 @@ describe('RadarrApi', () => {
         JSON.stringify({ movieIds: [3], tags: [5], applyTags: 'remove' }),
       );
     });
+  });
+
+  it('deletes a movie in a single attempt and throws when that fails', async () => {
+    const adapter = jest.fn((config) =>
+      Promise.reject(new AxiosError('reset', 'ECONNRESET', config)),
+    );
+    (api as any).axios.defaults.adapter = adapter;
+
+    await expect(api.deleteMovieOnce(5, true)).rejects.toThrow('reset');
+
+    expect(adapter).toHaveBeenCalledTimes(1);
+    expect(adapter.mock.calls[0][0].url).toBe(
+      '/movie/5?deleteFiles=true&addImportExclusion=true',
+    );
   });
 
   // The leftover-folder cleanup fences a filesystem delete on this read. A

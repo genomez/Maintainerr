@@ -10,6 +10,9 @@ import {
   RadarrMovieFile,
 } from '../interfaces/radarr.interface';
 
+// Radarr answers once the files are gone; see NO_TIMEOUT for how long it takes.
+const MOVIE_DELETE_TIMEOUT_MS = 10 * 60_000;
+
 export interface RadarrMovieUpdateResult {
   /** Every requested change was applied. */
   ok: boolean;
@@ -172,6 +175,21 @@ export class RadarrApi extends ServarrApi<{ movieId: number }> {
       this.logger.debug(error);
       return false;
     }
+  }
+
+  /**
+   * Deletes a movie with its files in one attempt, and throws when Radarr does
+   * not answer that it did.
+   */
+  public async deleteMovieOnce(
+    movieId: number,
+    importExclusion: boolean,
+  ): Promise<void> {
+    await this.delete(
+      `/movie/${movieId}?deleteFiles=true&addImportExclusion=${importExclusion}`,
+      { timeout: MOVIE_DELETE_TIMEOUT_MS, httpRetry: { retries: 0 } },
+      { rethrow: true },
+    );
   }
 
   /**

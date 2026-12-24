@@ -37,6 +37,43 @@ describe('TautulliApiService', () => {
 
     expect(service.api).toBeUndefined();
   });
+  describe('getAllMoviePlays', () => {
+    const row = (overrides: Record<string, unknown> = {}) => ({
+      row_id: 1,
+      rating_key: 7,
+      title: 'Sample Movie',
+      date: 10,
+      started: 10,
+      stopped: 20,
+      ...overrides,
+    });
+    const answer = (data: unknown, recordsFiltered = 1) => {
+      service.api = {
+        getWithoutCache: jest.fn().mockResolvedValue({
+          response: { result: 'success', data: { recordsFiltered, data } },
+        }),
+      } as never;
+    };
+
+    it('answers the complete history', async () => {
+      answer([row()]);
+      await expect(service.getAllMoviePlays()).resolves.toEqual([row()]);
+    });
+
+    // A shorter history would let a played movie pass for an unplayed one.
+    it.each([
+      ['is empty', [], 0],
+      ['is shorter than announced', [row()], 2],
+      ['repeats a row', [row(), row()], 2],
+      ['has a play without a movie', [row({ rating_key: '' })], 1],
+      ['has a play without a title', [row({ title: null })], 1],
+      ['has a play that never stopped', [row({ stopped: null })], 1],
+    ])('throws on a history that %s', async (label, data, total) => {
+      answer(data, total);
+      await expect(service.getAllMoviePlays()).rejects.toThrow('complete');
+    });
+  });
+
   describe('getItemStats', () => {
     const answer = (byCommand: Record<string, unknown>) => {
       const reply = async (

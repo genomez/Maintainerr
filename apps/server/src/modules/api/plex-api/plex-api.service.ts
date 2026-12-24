@@ -1260,6 +1260,20 @@ export class PlexApiService {
     }
   }
 
+  /** As getActiveSessions, but a read that failed or is incomplete throws. */
+  public async getActiveSessionsOrThrow(): Promise<PlexLibraryItem[]> {
+    const response = await this.plexClient.query<PlexLibraryResponse>(
+      { uri: '/status/sessions' },
+      false,
+    );
+    const { size, Metadata } = response.MediaContainer;
+    const sessions = (Metadata as PlexLibraryItem[]) ?? [];
+    if (Number(size) !== sessions.length) {
+      throw new Error('Plex did not list every active session');
+    }
+    return sessions;
+  }
+
   /**
    * @param useCache - Rule getters read this per item, so the listing is cached
    * by default. Callers that decide whether a collection exists must pass
@@ -1963,13 +1977,18 @@ export class PlexApiService {
         }
 
         const watchlist = resp.data.user.watchlist;
-        result = [...result, ...watchlist.nodes];
-
-        if (!watchlist.pageInfo?.hasNextPage) {
-          next = false;
-        } else {
-          page = watchlist.pageInfo?.endCursor;
+        const { hasNextPage, endCursor } = watchlist.pageInfo;
+        // A page that does not say how it goes on, or goes in circles, is not
+        // a complete watchlist.
+        if (
+          typeof hasNextPage !== 'boolean' ||
+          (hasNextPage && (!endCursor || endCursor === page))
+        ) {
+          throw new Error('Incomplete watchlist page');
         }
+        result = [...result, ...watchlist.nodes];
+        next = hasNextPage;
+        page = endCursor;
       }
       return result;
     } catch (error) {

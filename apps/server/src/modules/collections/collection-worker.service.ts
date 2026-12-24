@@ -46,6 +46,7 @@ import {
   hasCollectionMediaRuleMembership,
 } from './entities/collection_media.entities';
 import { ServarrAction } from './interfaces/collection.interface';
+import { RemovalKeptError } from './removal-kept.error';
 
 /**
  * The window the worker should act on, in days: `null` for "never", 0 for
@@ -458,6 +459,13 @@ export class CollectionWorkerService extends TaskBase {
               libraryReads,
             );
           } catch (error) {
+            if (error instanceof RemovalKeptError) {
+              this.logger.log(
+                `Kept '${mediaData?.title ?? media.mediaServerId}' in collection '${collection.title}': ${error.message}`,
+              );
+              countProcessed();
+              continue;
+            }
             handlingError = error;
           }
 

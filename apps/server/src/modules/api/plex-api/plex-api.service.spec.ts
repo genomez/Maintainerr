@@ -1578,6 +1578,18 @@ describe('PlexApiService.resetMetadataCache', () => {
   });
 });
 
+describe('PlexApiService.getActiveSessionsOrThrow', () => {
+  it.each([
+    ['an answer without a container', {}],
+    ['fewer sessions than announced', { MediaContainer: { size: 1 } }],
+  ])('throws on %s', async (label, answer) => {
+    const { unit } = await TestBed.solitary(PlexApiService).compile();
+    (unit as any).plexClient = { query: jest.fn().mockResolvedValue(answer) };
+
+    await expect(unit.getActiveSessionsOrThrow()).rejects.toThrow();
+  });
+});
+
 describe('PlexApiService.getWatchlistIdsForUser', () => {
   let service: PlexApiService;
   let communityLogger: { warn: jest.Mock; debug: jest.Mock };
@@ -1662,6 +1674,19 @@ describe('PlexApiService.getWatchlistIdsForUser', () => {
       service.getWatchlistIdsForUser('uuid-a', 'alice'),
     ).resolves.toBeUndefined();
     expect(communityLogger.warn).toHaveBeenCalled();
+  });
+
+  // A page that cannot say how the list goes on would pass for all of it.
+  it.each([
+    ['no page info', { data: { user: { watchlist: { nodes: [entry] } } } }],
+    ['a next page without a cursor', page([entry], true)],
+    ['the same cursor again', page([entry], true, 'cursor')],
+  ])('resolves undefined for %s', async (label, answer) => {
+    withQuery(jest.fn().mockResolvedValue(answer));
+
+    await expect(
+      service.getWatchlistIdsForUser('uuid-a', 'alice'),
+    ).resolves.toBeUndefined();
   });
 
   it('resolves undefined when the community client throws', async () => {
