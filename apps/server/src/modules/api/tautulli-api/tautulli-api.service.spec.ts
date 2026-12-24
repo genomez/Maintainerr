@@ -41,6 +41,8 @@ describe('TautulliApiService', () => {
     const row = (overrides: Record<string, unknown> = {}) => ({
       row_id: 1,
       rating_key: 7,
+      guid: 'plex://movie/abc123',
+      user_id: 1,
       title: 'Sample Movie',
       date: 10,
       started: 10,
@@ -66,6 +68,8 @@ describe('TautulliApiService', () => {
       ['is shorter than announced', [row()], 2],
       ['repeats a row', [row(), row()], 2],
       ['has a play without a movie', [row({ rating_key: '' })], 1],
+      ['has a play without a guid', [row({ guid: '' })], 1],
+      ['has a play without a viewer', [row({ user_id: null })], 1],
       ['has a play without a title', [row({ title: null })], 1],
       ['has a play that never stopped', [row({ stopped: null })], 1],
     ])('throws on a history that %s', async (label, data, total) => {

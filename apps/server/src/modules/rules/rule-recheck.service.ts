@@ -22,7 +22,7 @@ export class RuleRecheckService extends RuleCheck {
   ): Promise<boolean> {
     const group =
       await this.rulesService.getRuleGroupByCollectionId(collectionId);
-    const rules = group && (await this.rulesService.getRules(group.id));
+    const rules = group && (await this.readRules(group.id));
     if (!group?.isActive || !group.useRules || !rules?.length) {
       throw new Error(`Collection ${collectionId} has no active rules`);
     }
@@ -50,6 +50,17 @@ export class RuleRecheckService extends RuleCheck {
     if (result.transientFailureMediaIds.size > 0) {
       throw new Error(`A rule value of media ${mediaServerId} was unreadable`);
     }
+    // A save replaces the rules, so a read during one can miss some of them.
+    if (
+      JSON.stringify(await this.readRules(group.id)) !== JSON.stringify(rules)
+    ) {
+      throw new Error(`The rules of collection ${collectionId} changed`);
+    }
     return result.data.some((match) => match.id === mediaServerId);
+  }
+
+  private async readRules(groupId: number) {
+    const rules = await this.rulesService.getRules(groupId);
+    return rules?.sort((left, right) => left.id - right.id);
   }
 }

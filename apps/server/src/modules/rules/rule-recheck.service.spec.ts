@@ -49,6 +49,13 @@ describe('RuleRecheckService', () => {
       'the rules are unreadable',
       () => rulesService.getRules.mockResolvedValue(undefined),
     ],
+    [
+      'the rules change meanwhile',
+      () =>
+        rulesService.getRules
+          .mockResolvedValueOnce([{ id: 1 }] as any)
+          .mockResolvedValueOnce([{ id: 1 }, { id: 2 }] as any),
+    ],
     ['there are no rules', () => rulesService.getRules.mockResolvedValue([])],
     [
       'the group is inactive',

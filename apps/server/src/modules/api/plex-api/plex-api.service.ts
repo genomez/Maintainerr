@@ -1978,10 +1978,11 @@ export class PlexApiService {
 
         const watchlist = resp.data.user.watchlist;
         const { hasNextPage, endCursor } = watchlist.pageInfo;
-        // A page that does not say how it goes on, or goes in circles, is not
-        // a complete watchlist.
+        // A page with an unknown entry, or one that does not say how it goes on
+        // or goes in circles, is not a complete watchlist.
         if (
           typeof hasNextPage !== 'boolean' ||
+          !watchlist.nodes.every((node) => node?.id) ||
           (hasNextPage && (!endCursor || endCursor === page))
         ) {
           throw new Error('Incomplete watchlist page');

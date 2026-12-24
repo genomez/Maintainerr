@@ -67,6 +67,8 @@ interface TautulliHistoryItem {
   // since; older versions answer only the original name.
   play_duration?: number;
   duration?: number;
+  // How many plays a grouped row stands for; null while one is running.
+  group_count?: number | null;
 }
 
 export interface TautulliMovieHistoryItem extends TautulliHistoryItem {
@@ -220,6 +222,8 @@ export class TautulliApiService {
         (play) =>
           play.row_id &&
           play.rating_key &&
+          play.guid &&
+          play.user_id &&
           typeof play.title === 'string' &&
           isTime(play.date) &&
           isTime(play.started) &&

@@ -31,13 +31,14 @@ import { RemovalKeptError } from './removal-kept.error';
 import { RemovalLimitService } from './removal-limit.service';
 import { RuleCheck } from './rule-check';
 
+/** Keeps a movie in Radarr, whoever or whatever put it there. */
+const PROTECTIVE_TAG = 'save';
 const LOOK_BACK_DAYS = 180;
 const CHECK_TIMEOUT_MS = 180_000;
 
 interface Setup {
   collection: Collection;
   radarr: RadarrApi;
-  protectiveTag: string;
 }
 
 /** One movie, as Plex and Radarr agree on it. */
@@ -267,11 +268,12 @@ export class SafeRemovalService {
       if (!server || !('exclusionTag' in server)) {
         throw new Error('Radarr setting unreadable');
       }
-      const protectiveTag = normalizeArrTagLabel(server.exclusionTag ?? '');
-      if (!protectiveTag) keep('Radarr has no exclusion tag set');
+      // An exclusion has to write the tag that is checked below.
+      if (normalizeArrTagLabel(server.exclusionTag ?? '') !== PROTECTIVE_TAG) {
+        keep(`the exclusion tag of Radarr is not '${PROTECTIVE_TAG}'`);
+      }
       return {
         collection,
-        protectiveTag,
         radarr: await this.servarr.getRadarrApiClient(
           collection.radarrSettingsId,
         ),
@@ -281,7 +283,7 @@ export class SafeRemovalService {
 
   /** The quick checks: is this still that movie, on this list, and idle. */
   private async readTarget(
-    { collection, radarr, protectiveTag }: Setup,
+    { collection, radarr }: Setup,
     mediaServerId: string,
     step: Step,
   ): Promise<Target | undefined> {
@@ -385,13 +387,18 @@ export class SafeRemovalService {
       if (!movie) return;
       const tags = await radarr.getTags();
       const protective = tags?.filter(
-        ({ label }) => label?.toLowerCase() === protectiveTag,
+        ({ label }) => label?.toLowerCase() === PROTECTIVE_TAG,
       );
-      if (!protective?.length || !Array.isArray(movie.tags)) {
-        throw new Error(`Tag '${protectiveTag}' could not be checked`);
+      if (
+        !protective?.length ||
+        !protective.every(({ id }) => Number.isInteger(id)) ||
+        !Array.isArray(movie.tags) ||
+        !movie.tags.every((id) => Number.isInteger(id))
+      ) {
+        throw new Error(`Tag '${PROTECTIVE_TAG}' could not be checked`);
       }
       if (protective.some(({ id }) => movie.tags.includes(id))) {
-        keep(`it has the tag '${protectiveTag}' in Radarr`);
+        keep(`it has the tag '${PROTECTIVE_TAG}' in Radarr`);
       }
     });
     if (!member || !movie) return undefined;
@@ -504,9 +511,15 @@ export class SafeRemovalService {
       [...new Set(rows.map(({ user_id }) => user_id))].sort().join();
     const newest = (rows: { stopped: number }[]) =>
       Math.max(0, ...rows.map(({ stopped }) => stopped));
+    // Tautulli joins a resumed play into one row and says how many it holds.
+    const counted = seenByRules.reduce(
+      (total, { group_count }) => total + Number(group_count ?? 1),
+      0,
+    );
     if (
       viewers(seenByRules) !== viewers(plays) ||
-      newest(seenByRules) !== newest(plays)
+      newest(seenByRules) !== newest(plays) ||
+      counted !== plays.length
     ) {
       throw new Error('Tautulli answers the same question in two ways');
     }
@@ -526,11 +539,21 @@ export class SafeRemovalService {
       keep('REMOVAL_WATCHLIST_USERS has to name the Plex owner and one more');
     }
 
-    const users = (await this.plexApi.getCorrectedUsers()).filter(
-      ({ uuid }) => uuid,
+    const [users, shared] = [
+      await this.plexApi.getCorrectedUsers(),
+      await this.plexApi.getUserDataFromPlexTv(),
+    ];
+    // An account plex.tv does not know has no Watchlist. One it does know has
+    // to be among the users, with the id its Watchlist is read by.
+    const known = new Set(
+      users.filter(({ uuid }) => uuid).map(({ plexId }) => plexId),
     );
+    if (!shared || !shared.every(({ $ }) => known.has(Number($?.id)))) {
+      throw new Error('plex.tv and Plex do not agree on the users');
+    }
     const watchlists: Watchlist[] = [];
     for (const { uuid, username } of users) {
+      if (!uuid) continue;
       const entries = await this.plexApi.getWatchlistIdsForUser(uuid, username);
       if (entries === undefined) {
         throw new Error(`Watchlist of ${username} unreadable`);

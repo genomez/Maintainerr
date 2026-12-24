@@ -18,6 +18,13 @@ const today = (): string => {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 };
 
+const isCalendarDay = (day: string): boolean => {
+  const date = new Date(day);
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day
+  );
+};
+
 /**
  * Counts removal attempts per local calendar day in a file, so a restart does
  * not reset the count and the database stays as the official version knows it.
@@ -50,8 +57,7 @@ export class RemovalLimitService {
     ) as Partial<DayCount> | null;
     if (
       typeof saved?.day !== 'string' ||
-      saved.day.length !== day.length ||
-      Number.isNaN(Date.parse(saved.day)) ||
+      !isCalendarDay(saved.day) ||
       !Number.isInteger(saved.count) ||
       saved.count < 0 ||
       saved.day > day
@@ -88,5 +94,12 @@ export class RemovalLimitService {
       await handle.close();
     }
     await rename(temporary, this.file);
+    // Without this a power cut can bring the old count back.
+    const directory = await open(dataDir, 'r');
+    try {
+      await directory.sync();
+    } finally {
+      await directory.close();
+    }
   }
 }

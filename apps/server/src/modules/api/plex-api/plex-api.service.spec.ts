@@ -1679,6 +1679,7 @@ describe('PlexApiService.getWatchlistIdsForUser', () => {
   // A page that cannot say how the list goes on would pass for all of it.
   it.each([
     ['no page info', { data: { user: { watchlist: { nodes: [entry] } } } }],
+    ['an entry without an id', page([entry, { title: 'Unknown' }])],
     ['a next page without a cursor', page([entry], true)],
     ['the same cursor again', page([entry], true, 'cursor')],
   ])('resolves undefined for %s', async (label, answer) => {

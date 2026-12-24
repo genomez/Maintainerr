@@ -81,11 +81,14 @@ const removable = () => ({
   playsById: undefined as ReturnType<typeof play>[] | null | undefined,
   owner: { username: 'Owner' } as { username: string } | undefined,
   users: [
-    { username: 'owner', uuid: 'u1' },
-    { username: 'brother', uuid: 'u2' },
-    { username: 'cousin', uuid: 'u3' },
-    { username: 'guest', uuid: undefined },
-  ] as { username: string; uuid?: string }[] | Error,
+    { plexId: 11, username: 'owner', uuid: 'u1' },
+    { plexId: 12, username: 'brother', uuid: 'u2' },
+    { plexId: 13, username: 'cousin', uuid: 'u3' },
+    // Left behind in Plex by someone who is no longer shared with.
+    { plexId: 19, username: 'former guest', uuid: undefined },
+  ] as { plexId: number; username: string; uuid?: string }[] | Error,
+  shared: [{ $: { id: '12' } }, { $: { id: '13' } }] as
+    { $: { id: string } }[] | undefined,
   watchlists: { u1: [{ id: 'other' }], u2: [], u3: null } as Record<
     string,
     { id: string }[] | null | undefined
@@ -182,6 +185,9 @@ describe('SafeRemovalService', () => {
     plexApi.getCorrectedUsers.mockImplementation(() =>
       answer(state.users as any),
     );
+    plexApi.getUserDataFromPlexTv.mockImplementation(
+      async () => state.shared as any,
+    );
     plexApi.getWatchlistIdsForUser.mockImplementation(
       async (uuid) => state.watchlists[uuid] as any,
     );
@@ -220,7 +226,8 @@ describe('SafeRemovalService', () => {
   });
 
   it('removes a movie last played before the look-back window', async () => {
-    state.plays = [oldPlay()];
+    state.plays = [oldPlay(), oldPlay({ row_id: 3 })];
+    state.playsById = [oldPlay({ group_count: 2 })];
     await service.remove(5, '100');
     expect(radarr.deleteMovieOnce).toHaveBeenCalledTimes(1);
   });
@@ -251,8 +258,8 @@ describe('SafeRemovalService', () => {
       () => (state.radarrSetting = { status: 'NOK' }),
     ],
     [
-      'Radarr has no protective tag',
-      () => (state.radarrSetting = { id: 1, exclusionTag: '' }),
+      'exclusions write another tag',
+      () => (state.radarrSetting = { id: 1, exclusionTag: 'other' }),
     ],
 
     ['it left the list', () => (state.member = null)],
@@ -309,6 +316,10 @@ describe('SafeRemovalService', () => {
     ['the tags are unreadable', () => (state.tags = undefined)],
     ['the protective tag is gone', () => (state.tags = [])],
     ['it has the protective tag', () => state.movie.tags.push(3)],
+    [
+      'the protective tag has no id',
+      () => delete (state.tags as { id?: number }[])[0].id,
+    ],
     ['its tags are missing', () => delete state.movie.tags],
 
     ['Seerr does not answer', () => (state.seerr = undefined)],
@@ -382,6 +393,13 @@ describe('SafeRemovalService', () => {
       },
     ],
     [
+      'the rules miss one of several plays',
+      () => {
+        state.plays = [oldPlay(), oldPlay({ row_id: 3 })];
+        state.playsById = [oldPlay()];
+      },
+    ],
+    [
       'the rules miss a viewer',
       () => {
         state.plays = [oldPlay(), oldPlay({ row_id: 3, user_id: 2 })];
@@ -406,10 +424,15 @@ describe('SafeRemovalService', () => {
       'a required person is unknown to Plex',
       () => (process.env.REMOVAL_WATCHLIST_USERS = 'owner,brothr'),
     ],
+    ['the shared accounts are unreadable', () => (state.shared = undefined)],
+    [
+      'a shared account is missing from the users',
+      () => state.shared.push({ $: { id: '14' } }),
+    ],
     ['the users are unreadable', () => (state.users = new Error('down'))],
     [
-      'a required person has no Plex account id',
-      () => delete (state.users as { uuid?: string }[])[1].uuid,
+      'an account has no Watchlist id',
+      () => delete (state.users as { uuid?: string }[])[2].uuid,
     ],
     ['a required Watchlist is not shared', () => (state.watchlists.u2 = null)],
     [

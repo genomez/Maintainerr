@@ -52,7 +52,7 @@ describe('RemovalLimitService', () => {
     ['not an object', null],
     ['without a count', { day: '2026-01-15' }],
     ['with a negative count', { day: '2026-01-15', count: -1 }],
-    ['with a broken day', { day: '2026-01-99', count: 0 }],
+    ['on a day that does not exist', { day: '2025-02-30', count: 0 }],
     ['dated in the future', { day: '2026-01-16', count: 0 }],
   ])('refuses a file that is %s', async (label, value) => {
     save(value);

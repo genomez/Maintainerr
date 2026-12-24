@@ -560,16 +560,7 @@ export class RulesService {
       );
 
       if (params.useRules) {
-        for (const rule of params.rules) {
-          const ruleJson = JSON.stringify(rule);
-          await this.rulesRepository.save([
-            {
-              ruleJson: ruleJson,
-              ruleGroupId: groupId,
-              section: (rule as RuleDbDto).section,
-            },
-          ]);
-        }
+        await this.saveRules(groupId, params.rules as RuleDbDto[]);
 
         return state;
       }
@@ -879,16 +870,7 @@ export class RulesService {
 
         // create rules
         if (params.useRules) {
-          for (const rule of params.rules) {
-            const ruleJson = JSON.stringify(rule);
-            await this.rulesRepository.save([
-              {
-                ruleJson: ruleJson,
-                ruleGroupId: groupId,
-                section: (rule as RuleDbDto).section,
-              },
-            ]);
-          }
+          await this.saveRules(groupId, params.rules as RuleDbDto[]);
         }
 
         this.logger.log(`Successfully updated rulegroup '${params.name}'.`);
@@ -899,6 +881,18 @@ export class RulesService {
     } catch (error) {
       throw this.asSaveFailure(error);
     }
+  }
+
+  // One save is one transaction: a crash halfway must not leave a list without
+  // the conditions that protect its items.
+  private async saveRules(ruleGroupId: number, rules: RuleDbDto[]) {
+    await this.rulesRepository.save(
+      rules.map((rule) => ({
+        ruleJson: JSON.stringify(rule),
+        ruleGroupId,
+        section: rule.section,
+      })),
+    );
   }
 
   // A rule group that could not be saved answers with a status the caller can
