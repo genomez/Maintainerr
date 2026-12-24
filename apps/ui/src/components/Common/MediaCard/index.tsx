@@ -7,6 +7,7 @@ import { mediaTypeLabel } from '../../../utils/mediaTypeUtils'
 import type { ICollection } from '../../Collection'
 import RemoveFromCollectionButton from '../../Collection/CollectionDetail/RemoveFromCollectionButton'
 import PosterCard from '../Poster/PosterCard'
+import type { MediaActionOutcome } from '../MediaActionModal'
 import MediaModalContent from './MediaModal'
 
 // Each tone carries its own text colour.
@@ -58,6 +59,7 @@ interface IMediaCard {
   isManual?: boolean
   onRemove?: (id: string) => void
   onItemPostponed?: (id: string, addDate: string) => void
+  onExcluded?: (outcome: MediaActionOutcome) => void
   selectionMode?: boolean
   selected?: boolean
   onToggleSelection?: (mediaId: string, selected: boolean) => void
@@ -84,6 +86,7 @@ const MediaCard: React.FC<IMediaCard> = ({
   isManual = false,
   onRemove = () => {},
   onItemPostponed,
+  onExcluded,
   selectionMode = false,
   selected = false,
   onToggleSelection,
@@ -276,6 +279,14 @@ const MediaCard: React.FC<IMediaCard> = ({
           }}
           onCollectionItemPostponed={(addDate) =>
             onItemPostponed?.(id.toString(), addDate)
+          }
+          onExcluded={
+            onExcluded
+              ? (outcome) => {
+                  setShowMediaModal(false)
+                  onExcluded(outcome)
+                }
+              : undefined
           }
         />
       )}

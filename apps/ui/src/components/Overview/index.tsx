@@ -626,6 +626,7 @@ const Overview = () => {
             selectionMode={selectionMode}
             selectedMediaIds={selectedMediaIds}
             onToggleSelection={toggleSelection}
+            onExcluded={handleBulkOutcome}
           />
         ) : (
           <OverviewContent
@@ -638,6 +639,7 @@ const Overview = () => {
             selectionMode={selectionMode}
             selectedMediaIds={selectedMediaIds}
             onToggleSelection={toggleSelection}
+            onExcluded={handleBulkOutcome}
           />
         )}
       </div>

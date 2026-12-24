@@ -142,6 +142,18 @@ const CollectionExcludions = (props: ICollectionExclusions) => {
       )
     }
 
+    // Excluded everywhere, an item stays listed here as a global exclusion.
+    if (action === 'exclusion-add' && collectionId === undefined) {
+      const excludedIds = new Set(succeededIds)
+      updateData((currentData) =>
+        currentData.map((item) =>
+          excludedIds.has(item.id)
+            ? { ...item, maintainerrExclusionType: 'global' as const }
+            : item,
+        ),
+      )
+    }
+
     reportBulkOutcome(outcome)
   }
 
@@ -185,6 +197,7 @@ const CollectionExcludions = (props: ICollectionExclusions) => {
         selectionMode={selectionMode}
         selectedMediaIds={selectedIds}
         onToggleSelection={toggleSelection}
+        onExcluded={handleBulkOutcome}
         onRemove={(id: string) =>
           updateData((currentData) =>
             currentData.filter((item) => item.id !== id),

@@ -12,6 +12,7 @@ import { ICollection, ICollectionMedia } from '../../Collection'
 import LoadingSpinner, {
   SmallLoadingSpinner,
 } from '../../Common/LoadingSpinner'
+import type { MediaActionOutcome } from '../../Common/MediaActionModal'
 import MediaCard from '../../Common/MediaCard'
 
 interface IOverviewContent {
@@ -22,6 +23,8 @@ interface IOverviewContent {
   fetchData: () => void
   onRemove?: (id: string) => void
   onItemPostponed?: (id: string, addDate: string) => void
+  /** An item's details offer to exclude it when the page can take the result. */
+  onExcluded?: (outcome: MediaActionOutcome) => void
   collectionPage?: boolean
   collectionInfo?: ICollectionMedia[]
   collectionId?: number
@@ -187,6 +190,7 @@ const OverviewContent = (props: IOverviewContent) => {
                   exclusionType={el.maintainerrExclusionType}
                   onRemove={props.onRemove}
                   onItemPostponed={props.onItemPostponed}
+                  onExcluded={props.onExcluded}
                   collectionId={props.collectionId}
                   collection={
                     props.collection ??

@@ -10,6 +10,7 @@ import {
 } from '@maintainerr/contracts'
 import { Trans, useLingui } from '@lingui/react/macro'
 import React, { memo, useEffect, useMemo, useState } from 'react'
+import { useExternalLinks } from '../../../../api/app'
 import { useMetadataOverview } from '../../../../api/metadata'
 import { useWatchStats } from '../../../../api/watchStats'
 import useCloseOnEscape from '../../../../hooks/useCloseOnEscape'
@@ -35,6 +36,8 @@ import {
   rememberMaintainerrStatusDetails,
 } from '../maintainerrStatus'
 import type { ICollection } from '../../../Collection'
+import type { MediaActionOutcome } from '../../MediaActionModal'
+import ExcludeMediaButton from './ExcludeMediaButton'
 import PostponeButton from '../../../Collection/CollectionDetail/PostponeButton'
 import TriggerRuleButton from '../../../Collection/CollectionDetail/TriggerRuleActionButton'
 
@@ -55,6 +58,7 @@ interface ModalContentProps {
   onStatusLink?: (targetPath: string) => void
   onCollectionItemRemoved?: () => void
   onCollectionItemPostponed?: (addDate: string) => void
+  onExcluded?: (outcome: MediaActionOutcome) => void
 }
 
 const mergeProviderIds = (
@@ -203,6 +207,7 @@ const MediaModalContent: React.FC<ModalContentProps> = memo(
     onStatusLink,
     onCollectionItemRemoved,
     onCollectionItemPostponed,
+    onExcluded,
   }) => {
     const { t } = useLingui()
 
@@ -291,6 +296,12 @@ const MediaModalContent: React.FC<ModalContentProps> = memo(
       collection.deleteAfterDays != null &&
       collection.arrAction !== ServarrAction.DO_NOTHING &&
       exclusionType == null
+    // A rule acts on whole movies and shows here, and an exclusion made on a
+    // show already covers its seasons and episodes.
+    const canExclude =
+      onExcluded != null &&
+      (mediaType === 'movie' || mediaType === 'show') &&
+      exclusionType !== 'global'
     const providerIds = useMemo(
       () => mergeProviderIds(metadata?.providerIds, fallbackProviderIds),
       [metadata?.providerIds, fallbackProviderIds],
@@ -382,7 +393,13 @@ const MediaModalContent: React.FC<ModalContentProps> = memo(
       tracearrStatsPath,
       !!tracearrUrl,
     )
-    const tautulliItemUrl = `${tautulliModalUrl}/info?rating_key=${id}&source=history`
+    const { data: externalLinks } = useExternalLinks()
+    const plexItemUrl = `${
+      externalLinks?.plexUrl
+        ? `${externalLinks.plexUrl}/web/index.html`
+        : 'https://app.plex.tv/desktop'
+    }#!/server/${machineId}/details?key=%2Flibrary%2Fmetadata%2F${id}`
+    const tautulliItemUrl = `${externalLinks?.tautulliUrl ?? tautulliModalUrl}/info?rating_key=${id}&source=history`
     const providerLogo = useMemo(() => {
       if (!isCurrentBackdrop || !backdropResult.provider) return null
       const cfg = metadataProviderLogos[backdropResult.provider]
@@ -772,11 +789,7 @@ const MediaModalContent: React.FC<ModalContentProps> = memo(
                   </div>
                   {isPlex && (
                     <div>
-                      <a
-                        href={`https://app.plex.tv/desktop#!/server/${machineId}/details?key=%2Flibrary%2Fmetadata%2F${id}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
+                      <a href={plexItemUrl} target="_blank" rel="noreferrer">
                         <img
                           src={`${basePath}/icons_logos/plex_logo.svg`}
                           alt="Plex Logo"
@@ -1009,9 +1022,28 @@ const MediaModalContent: React.FC<ModalContentProps> = memo(
               </div>
             ) : undefined}
           </div>
+          {/* On its own row, so keeping an item is never a neighbour of the
+              button that acts on it. */}
+          {canExclude ? (
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-zinc-700 bg-zinc-900/40 p-4">
+              <p className="text-sm text-zinc-300">
+                {mediaType === 'movie' ? (
+                  <Trans>Want to keep this movie?</Trans>
+                ) : (
+                  <Trans>Want to keep this show?</Trans>
+                )}
+              </p>
+              <ExcludeMediaButton
+                mediaServerId={id}
+                mediaType={mediaType}
+                replacesScoped={exclusionType === 'specific'}
+                onExcluded={onExcluded}
+              />
+            </div>
+          ) : null}
           {/* Wraps: side by side these actions are wider than a phone, and
               the sheet scrolled sideways to reach the last one. */}
-          <div className="flex shrink-0 flex-row flex-wrap items-center justify-between gap-4 p-4">
+          <div className="flex shrink-0 flex-row flex-wrap items-center justify-between gap-4 border-t border-zinc-700 p-4">
             {['movie', 'show'].includes(mediaType) &&
               (providerBadges.length > 0 || showBackdropProviderBadge) && (
                 <div className="flex flex-wrap items-center gap-1 text-xs text-zinc-400">

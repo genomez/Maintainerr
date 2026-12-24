@@ -1,0 +1,67 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { postBulkExclusions } from '../../../../../api/bulkMediaAction'
+import { createTestQueryClient } from '../../../../../test-utils/queryClient'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '../../../../../test-utils/render'
+import ExcludeMediaButton from './index'
+
+vi.mock('../../../../../api/bulkMediaAction', () => ({
+  postBulkExclusions: vi.fn(),
+}))
+
+vi.mock('../../../../../utils/ClientLogger', () => ({
+  logClientError: vi.fn(),
+}))
+
+describe('ExcludeMediaButton', () => {
+  const postMock = vi.mocked(postBulkExclusions)
+  const onExcluded = vi.fn()
+
+  beforeEach(() => {
+    postMock.mockReset()
+    onExcluded.mockReset()
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <ExcludeMediaButton
+          mediaServerId={7}
+          mediaType="movie"
+          replacesScoped={false}
+          onExcluded={onExcluded}
+        />
+      </QueryClientProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Exclude Movie' }))
+  })
+
+  it('excludes the item from every collection once confirmed', async () => {
+    postMock.mockResolvedValue({ results: [{ mediaId: '7', code: 1 }] })
+    expect(postMock).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Exclude and keep' }))
+
+    await waitFor(() =>
+      expect(onExcluded).toHaveBeenCalledWith({
+        action: 'exclusion-add',
+        succeededIds: ['7'],
+        failedIds: [],
+      }),
+    )
+    expect(postMock).toHaveBeenCalledWith({ mediaIds: ['7'], action: 0 })
+  })
+
+  it('says why the server refused and reports nothing as excluded', async () => {
+    postMock.mockResolvedValue({
+      results: [{ mediaId: '7', code: 0, message: 'Failed - no metadata' }],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Exclude and keep' }))
+
+    expect(await screen.findByText('Failed - no metadata')).toBeTruthy()
+    expect(onExcluded).not.toHaveBeenCalled()
+  })
+})

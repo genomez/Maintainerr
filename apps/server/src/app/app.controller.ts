@@ -1,6 +1,8 @@
+import type { ExternalLinks } from '@maintainerr/contracts';
 import { Controller, Get } from '@nestjs/common';
 import { GitHubApiService } from '../modules/api/github-api/github-api.service';
 import { VersionService } from '../modules/version/version.service';
+import { externalLinks } from './config/externalLinks';
 
 @Controller('/api/app')
 export class AppController {
@@ -17,6 +19,11 @@ export class AppController {
   @Get('/timezone')
   async getAppTimezone() {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  }
+
+  @Get('/links')
+  getExternalLinks(): ExternalLinks {
+    return externalLinks();
   }
 
   @Get('/releases')

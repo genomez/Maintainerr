@@ -215,6 +215,7 @@ const CollectionMediaPage = () => {
         selectionMode={selectionMode}
         selectedMediaIds={selectedIds}
         onToggleSelection={toggleSelection}
+        onExcluded={handleBulkOutcome}
         onRemove={removeMediaItem}
         onItemPostponed={(id: string, addDate: string) => {
           // Patch the local addDate so the "days left" badge reflects the new

@@ -1525,9 +1525,29 @@ msgstr "範例：<0>{cronExample}</0>（每天上午 4:45）。"
 msgid "Exclude"
 msgstr "排除"
 
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "Exclude and keep"
+msgstr ""
+
 #: src/components/Collection/CollectionDetail/RemoveFromCollectionButton/index.tsx
 msgid "Exclude from collection"
 msgstr "從收藏集中排除"
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "Exclude Movie"
+msgstr ""
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "Exclude Show"
+msgstr ""
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "Exclude This Movie"
+msgstr ""
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "Exclude This Show"
+msgstr ""
 
 #: src/components/Collection/CollectionDetail/RemoveFromCollectionButton/index.tsx
 msgid "Exclude?"
@@ -1542,6 +1562,7 @@ msgid "Excluded From"
 msgstr "排除於"
 
 #: src/components/Collection/CollectionDetail/RemoveFromCollectionButton/index.tsx
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
 msgid "Excluding..."
 msgstr "正在排除……"
 
@@ -2045,6 +2066,10 @@ msgstr "無效的範本檔案"
 #: src/utils/ApiError.ts
 msgid "Invalid value"
 msgstr "無效的值"
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "It replaces the exclusions this item has for single collections."
+msgstr ""
 
 #: src/components/Collection/CollectionItem/index.tsx
 #: src/components/StorageMetrics/index.tsx
@@ -4184,9 +4209,21 @@ msgstr "這些項目也會從目前所屬的所有收藏集中移除。"
 msgid "This is the exact report your server would send, stored only as anonymous counters."
 msgstr "這是您的伺服器實際會傳送的完整報告，且只會以匿名計數資料儲存。"
 
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "This item could not be excluded."
+msgstr ""
+
 #: src/components/Collection/CollectionDetail/RemoveFromCollectionButton/index.tsx
 msgid "This item is excluded <0>globally</0>. Removing this exclusion will apply the change to all collections"
 msgstr "此項目已被<0>全域</0>排除，取消排除將影響所有收藏集"
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "This keeps the movie: it leaves every collection it is in, and no rule will add it again."
+msgstr ""
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "This keeps the show with all its seasons and episodes: it leaves every collection it is in, and no rule will add it again."
+msgstr ""
 
 #: src/components/Settings/Servarr/ServerInUseModal.tsx
 msgid "This server is currently being used by the following rules:"
@@ -4615,6 +4652,14 @@ msgstr "請等待 Plex 身分驗證完成後再儲存。"
 #: src/components/Settings/Plex/index.tsx
 msgid "Wait for Plex authentication to finish before testing."
 msgstr "請等待 Plex 身分驗證完成後再測試。"
+
+#: src/components/Common/MediaCard/MediaModal/index.tsx
+msgid "Want to keep this movie?"
+msgstr ""
+
+#: src/components/Common/MediaCard/MediaModal/index.tsx
+msgid "Want to keep this show?"
+msgstr ""
 
 #: src/components/Settings/Logs/index.tsx
 msgid "Warn"

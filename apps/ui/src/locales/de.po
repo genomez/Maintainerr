@@ -1527,9 +1527,29 @@ msgstr "Beispiel: <0>{cronExample}</0> (täglich um 4:45 Uhr)."
 msgid "Exclude"
 msgstr "Ausschließen"
 
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "Exclude and keep"
+msgstr ""
+
 #: src/components/Collection/CollectionDetail/RemoveFromCollectionButton/index.tsx
 msgid "Exclude from collection"
 msgstr "Aus Sammlung ausschließen"
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "Exclude Movie"
+msgstr ""
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "Exclude Show"
+msgstr ""
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "Exclude This Movie"
+msgstr ""
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "Exclude This Show"
+msgstr ""
 
 #: src/components/Collection/CollectionDetail/RemoveFromCollectionButton/index.tsx
 msgid "Exclude?"
@@ -1544,6 +1564,7 @@ msgid "Excluded From"
 msgstr "Ausgeschlossen aus"
 
 #: src/components/Collection/CollectionDetail/RemoveFromCollectionButton/index.tsx
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
 msgid "Excluding..."
 msgstr "Wird ausgeschlossen ..."
 
@@ -2047,6 +2068,10 @@ msgstr "Ungültige Vorlagendatei"
 #: src/utils/ApiError.ts
 msgid "Invalid value"
 msgstr "Ungültiger Wert"
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "It replaces the exclusions this item has for single collections."
+msgstr ""
 
 #: src/components/Collection/CollectionItem/index.tsx
 #: src/components/StorageMetrics/index.tsx
@@ -4186,9 +4211,21 @@ msgstr "Sie werden außerdem aus jeder Sammlung entfernt, in der sie sich derzei
 msgid "This is the exact report your server would send, stored only as anonymous counters."
 msgstr "Dies ist genau der Bericht, den dein Server senden würde, und er wird nur als anonyme Zähler gespeichert."
 
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "This item could not be excluded."
+msgstr ""
+
 #: src/components/Collection/CollectionDetail/RemoveFromCollectionButton/index.tsx
 msgid "This item is excluded <0>globally</0>. Removing this exclusion will apply the change to all collections"
 msgstr "Dieses Element ist <0>global</0> ausgeschlossen. Wenn du diesen Ausschluss entfernst, wird die Änderung auf alle Sammlungen angewendet"
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "This keeps the movie: it leaves every collection it is in, and no rule will add it again."
+msgstr ""
+
+#: src/components/Common/MediaCard/MediaModal/ExcludeMediaButton/index.tsx
+msgid "This keeps the show with all its seasons and episodes: it leaves every collection it is in, and no rule will add it again."
+msgstr ""
 
 #: src/components/Settings/Servarr/ServerInUseModal.tsx
 msgid "This server is currently being used by the following rules:"
@@ -4617,6 +4654,14 @@ msgstr "Warte, bis die Plex-Authentifizierung abgeschlossen ist, bevor du speich
 #: src/components/Settings/Plex/index.tsx
 msgid "Wait for Plex authentication to finish before testing."
 msgstr "Warte, bis die Plex-Authentifizierung abgeschlossen ist, bevor du testest."
+
+#: src/components/Common/MediaCard/MediaModal/index.tsx
+msgid "Want to keep this movie?"
+msgstr ""
+
+#: src/components/Common/MediaCard/MediaModal/index.tsx
+msgid "Want to keep this show?"
+msgstr ""
 
 #: src/components/Settings/Logs/index.tsx
 msgid "Warn"

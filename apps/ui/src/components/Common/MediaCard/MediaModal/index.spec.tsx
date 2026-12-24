@@ -783,6 +783,126 @@ describe('MediaModal', () => {
     expect(screen.queryByText('trigger-rule-action')).toBeNull()
   })
 
+  const collection = {
+    id: 8,
+    title: 'Collection',
+    libraryId: '1',
+    type: 'movie' as const,
+    isActive: true,
+    arrAction: 0,
+    media: [],
+    manualCollection: false,
+    manualCollectionName: '',
+    addDate: new Date(),
+    handledMediaAmount: 0,
+    lastDurationInSeconds: 0,
+    keepLogsForMonths: 6,
+  }
+
+  it.each([
+    ['movie', undefined, 'Exclude Movie'],
+    ['movie', 'specific', 'Exclude Movie'],
+    ['show', undefined, 'Exclude Show'],
+  ] as const)(
+    'offers to exclude a %s with %s exclusions, away from the rule action',
+    async (mediaType, exclusionType, name) => {
+      getApiHandlerMock.mockResolvedValue({})
+
+      render(
+        <MediaModal
+          onClose={() => {}}
+          id={93}
+          mediaType={mediaType}
+          title="Item"
+          exclusionType={exclusionType}
+          collection={{ ...collection, type: mediaType }}
+          onExcluded={() => {}}
+        />,
+      )
+
+      const exclude = await screen.findByRole('button', { name })
+      const actions = screen.getByRole('button', { name: 'Close' })
+        .parentElement?.parentElement
+      expect(actions?.contains(exclude)).toBe(false)
+      expect(!!screen.queryByText('trigger-rule-action')).toBe(!exclusionType)
+    },
+  )
+
+  it.each([
+    ['movie', 'global', () => {}],
+    ['season', undefined, () => {}],
+    ['episode', undefined, () => {}],
+    ['movie', undefined, undefined],
+  ] as const)(
+    'has no exclude button for a %s with %s exclusions',
+    async (mediaType, exclusionType, onExcluded) => {
+      getApiHandlerMock.mockResolvedValue({})
+
+      render(
+        <MediaModal
+          onClose={() => {}}
+          id={94}
+          mediaType={mediaType}
+          title="Item"
+          exclusionType={exclusionType}
+          onExcluded={onExcluded}
+        />,
+      )
+
+      await screen.findByRole('button', { name: 'Close' })
+      expect(screen.queryByRole('button', { name: /^Exclude/ })).toBeNull()
+    },
+  )
+
+  it.each([
+    [
+      {},
+      'https://app.plex.tv/desktop#!/server/abc/details?key=%2Flibrary%2Fmetadata%2F95',
+      'http://tautulli:8181/info?rating_key=95&source=history',
+    ],
+    [
+      {
+        plexUrl: 'https://plex.example.com',
+        tautulliUrl: 'https://tautulli.example.com',
+      },
+      'https://plex.example.com/web/index.html#!/server/abc/details?key=%2Flibrary%2Fmetadata%2F95',
+      'https://tautulli.example.com/info?rating_key=95&source=history',
+    ],
+  ])('links Plex and Tautulli with %j', async (links, plex, tautulli) => {
+    useMediaServerTypeMock.mockReturnValue({
+      mediaServerType: MediaServerType.PLEX,
+      isLoading: false,
+      isPlex: true,
+      isJellyfin: false,
+      isEmby: false,
+      isMediaServerTypeSelected: true,
+      isSetupComplete: true,
+      isNotConfigured: false,
+    })
+    getApiHandlerMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === '/app/links'
+          ? links
+          : path === '/media-server'
+            ? { machineId: 'abc' }
+            : path === '/settings'
+              ? { tautulli_url: 'http://tautulli:8181' }
+              : {},
+      ),
+    )
+
+    render(
+      <MediaModal onClose={() => {}} id={95} mediaType="movie" title="Movie" />,
+    )
+
+    await waitFor(() => {
+      const href = (alt: string) =>
+        screen.getByAltText(alt).closest('a')?.getAttribute('href')
+      expect(href('Plex Logo')).toBe(plex)
+      expect(href('Tautulli Logo')).toBe(tautulli)
+    })
+  })
+
   it('asks both request services for a season by its show, not by the season itself', async () => {
     getApiHandlerMock.mockImplementation((path: string) => {
       if (path === '/media-server') {
