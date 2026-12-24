@@ -143,6 +143,49 @@ describe('useInfinitePaginatedList', () => {
     })
   })
 
+  // Leaving items out of the list moves later ones onto the pages already read.
+  it('reads a page again after one of its items left the list', async () => {
+    const scrollHeight = vi
+      .spyOn(document.documentElement, 'scrollHeight', 'get')
+      .mockReturnValue(100_000)
+    let list = ['first', 'second', 'third', 'fourth', 'fifth']
+    const shown = new Set<string>()
+    const fetchPage = vi.fn(async (page: number) => ({
+      totalSize: list.length,
+      items: list.slice((page - 1) * 2, page * 2).filter((x) => !shown.has(x)),
+    }))
+
+    const { result } = renderHook(() =>
+      useInfinitePaginatedList<string, string>({
+        fetchAmount: 2,
+        fetchPage,
+        mapPageItems: (items) => items,
+        onAppendPageItems: (items) => items.forEach((x) => shown.add(x)),
+      }),
+    )
+    await waitFor(() =>
+      expect(result.current.data).toEqual(['first', 'second']),
+    )
+
+    list = list.slice(1)
+    act(() => {
+      result.current.updateData((data) => data.filter((x) => x !== 'first'))
+      result.current.rereadAfterRemoval(1)
+    })
+    scrollHeight.mockReturnValue(0)
+    window.dispatchEvent(new Event('scroll'))
+
+    await waitFor(() =>
+      expect(result.current.data).toEqual([
+        'second',
+        'third',
+        'fourth',
+        'fifth',
+      ]),
+    )
+    scrollHeight.mockRestore()
+  })
+
   it('stops auto-fetching once totalSize is reached', async () => {
     const fetchPage = vi.fn().mockResolvedValue({
       totalSize: 1,

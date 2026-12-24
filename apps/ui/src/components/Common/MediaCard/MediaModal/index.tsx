@@ -393,13 +393,20 @@ const MediaModalContent: React.FC<ModalContentProps> = memo(
       tracearrStatsPath,
       !!tracearrUrl,
     )
-    const { data: externalLinks } = useExternalLinks()
-    const plexItemUrl = `${
-      externalLinks?.plexUrl
-        ? `${externalLinks.plexUrl}/web/index.html`
-        : 'https://app.plex.tv/desktop'
-    }#!/server/${machineId}/details?key=%2Flibrary%2Fmetadata%2F${id}`
-    const tautulliItemUrl = `${externalLinks?.tautulliUrl ?? tautulliModalUrl}/info?rating_key=${id}&source=history`
+    const { data: externalLinks, isPending: linksPending } = useExternalLinks()
+    // Not clickable until the addresses are known, or an early click opens the
+    // default one.
+    const plexItemUrl =
+      linksPending || !machineId
+        ? undefined
+        : `${
+            externalLinks?.plexUrl
+              ? `${externalLinks.plexUrl}/web/index.html`
+              : 'https://app.plex.tv/desktop'
+          }#!/server/${machineId}/details?key=%2Flibrary%2Fmetadata%2F${id}`
+    const tautulliItemUrl = linksPending
+      ? undefined
+      : `${externalLinks?.tautulliUrl ?? tautulliModalUrl}/info?rating_key=${id}&source=history`
     const providerLogo = useMemo(() => {
       if (!isCurrentBackdrop || !backdropResult.provider) return null
       const cfg = metadataProviderLogos[backdropResult.provider]

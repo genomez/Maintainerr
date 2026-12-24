@@ -184,6 +184,23 @@ const useInfinitePaginatedList = <TPageItem, TItem>({
     [loadNextPage, reset],
   )
 
+  /**
+   * Items that left the list pull later ones into the pages already read, so
+   * those pages are read again. The caller drops the items it already has.
+   */
+  const rereadAfterRemoval = useCallback(
+    (removedCount: number) => {
+      if (loadingRef.current || removedCount <= 0) return
+      invalidateRequests()
+      setLoadingExtra(false)
+      pageDataRef.current = Math.max(
+        0,
+        pageDataRef.current - Math.ceil(removedCount / fetchAmountRef.current),
+      )
+    },
+    [invalidateRequests, setLoadingExtra],
+  )
+
   useEffect(() => {
     void loadNextPage()
 
@@ -221,6 +238,7 @@ const useInfinitePaginatedList = <TPageItem, TItem>({
     hasMoreData: data.length < totalSize,
     isLoading,
     isLoadingExtra,
+    rereadAfterRemoval,
     resetAndLoad,
     updateData,
   }

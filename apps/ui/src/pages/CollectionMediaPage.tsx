@@ -97,10 +97,15 @@ const CollectionMediaPage = () => {
         ...(requestSortParams ?? {}),
       })
 
-      return await GetApiHandler<{
+      const response = await GetApiHandler<{
         totalSize: number
         items: ICollectionMedia[]
       }>(`/collections/media/${id}/content/${page}?${query.toString()}`)
+      const shown = new Set(mediaRef.current.map((item) => item.mediaServerId))
+      return {
+        ...response,
+        items: response.items.filter((item) => !shown.has(item.mediaServerId)),
+      }
     },
     [fetchAmount, id, sortParams],
   )
@@ -117,6 +122,7 @@ const CollectionMediaPage = () => {
     hasMoreData,
     isLoading,
     isLoadingExtra,
+    rereadAfterRemoval,
     resetAndLoad,
     updateData,
   } = useInfinitePaginatedList<ICollectionMedia, MediaItem>({
@@ -170,6 +176,7 @@ const CollectionMediaPage = () => {
       for (const mediaServerId of succeededIds) {
         removeMediaItem(mediaServerId)
       }
+      rereadAfterRemoval(succeededIds.length)
     }
 
     reportBulkOutcome(outcome)

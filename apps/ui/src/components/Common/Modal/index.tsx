@@ -54,7 +54,11 @@ const Modal: React.FC<ModalProps> = ({
       onCancel()
     }
   })
-  useCloseOnEscape(dismissable, () => onCancel?.())
+  // Registered even while it cannot be dismissed, or Escape would reach the
+  // dialog underneath.
+  useCloseOnEscape(true, () => {
+    if (dismissable) onCancel?.()
+  })
   useLockBodyScroll(true, disableScrollLock)
 
   return createPortal(

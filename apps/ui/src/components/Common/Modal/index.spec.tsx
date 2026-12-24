@@ -82,4 +82,21 @@ describe('Modal', () => {
     expect(inner).toHaveBeenCalledTimes(1)
     expect(outer).not.toHaveBeenCalled()
   })
+
+  it('keeps Escape from a dialog underneath while it cannot be dismissed', () => {
+    const underneath = vi.fn()
+    render(
+      <>
+        <Modal title="Details" onCancel={underneath}>
+          <p>body</p>
+        </Modal>
+        <Modal title="Saving" onCancel={vi.fn()} backgroundClickable={false}>
+          <p>body</p>
+        </Modal>
+      </>,
+    )
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(underneath).not.toHaveBeenCalled()
+  })
 })
